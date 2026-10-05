@@ -31,6 +31,14 @@ Do **not** attempt full pronunciation-error detection yet.
 
 ## Calendar
 
+### First interactive trial
+
+Before the full pipeline, test one uploaded/recorded clip through Gradio →
+CUDA faster-whisper Turbo → word timestamps → pause/filler candidates.
+Use a 700 ms default pause threshold in this trial. No diarization or
+code-switch detection yet. Keep KSC2 Dev WER separate, with VAD off by
+default; application transcription enables VAD. See `demo/README.md`.
+
 | Week | Title | Status |
 |------|--------|--------|
 | 01 | Scope: pause, Kazakh switch, said badly | Done |

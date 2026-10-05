@@ -1,6 +1,10 @@
 data/
 .venv/
 __pycache__/
+results/
+manifests/
+.gradio/
+tmp/
 *.pyc
 .env
 *.wav
