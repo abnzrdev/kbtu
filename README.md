@@ -2,13 +2,22 @@
 
 **Kazakh–British Translation Utility.** Group NLP project.
 
-Learners do not fail on every word. Easy words come out. Bottleneck words cause a pause, a switch into Kazakh, or a bad attempt. We transcribe classroom speech and keep only those gaps for practice.
+Learners do not fail on every word. In a two-person English-learning conversation, the person who is stuck leaves a **long pause**, a **filler**, or a **switch into Kazakh**. The MVP transcribes the session, splits speakers, and lists those bottlenecks **per speaker**.
+
+The final prototype is tested on a two-person conversation, including recordings that may come from Google Meet.
 
 ```
-speech → transcript → filter (pause / switch / said badly) → ranked list → drills
+audio
+  → speaker diarization (2 speakers)
+  → faster-whisper (text + word times + VAD)
+  → pause / filler
+  → English ↔ Kazakh switch
+  → bottlenecks grouped by speaker
 ```
 
-English ASR: Whisper. Kazakh ASR: adapt on KSC2. Labels for bottlenecks: our own classroom audio.
+MVP events only: **speaker**, **long pause**, **filler**, **English ↔ Kazakh switch**. No pronunciation-error detection yet.
+
+Diarization: `pyannote/speaker-diarization-community-1`. ASR: **faster-whisper** on `shk` GPUs. Kazakh ASR may later be adapted on KSC2 Train; compare with WER on Dev; score Test once.
 
 ## This machine vs `shk`
 
@@ -20,7 +29,9 @@ English ASR: Whisper. Kazakh ASR: adapt on KSC2. Labels for bottlenecks: our own
 
 `shk` is `192.168.124.26`, user `abe`. You have to be on that LAN.
 
-## Week 02 — already on `shk`
+## Data on `shk` (already downloaded)
+
+Week 02 pull finished 2026-09-28. **Do not redownload.**
 
 ```
 /home/abe/datasets/issai-ksc2/extracted/ISSAI_KSC2/{Train,Dev,Test}   79 GB
@@ -29,17 +40,27 @@ English ASR: Whisper. Kazakh ASR: adapt on KSC2. Labels for bottlenecks: our own
 /home/abe/datasets/issai-english/ISSAI_CV_330.tar.gz                 30 GB (still tar)
 ```
 
+| Split / set | Use |
+|-------------|-----|
+| KSC2 Train | Kazakh ASR training / adaptation |
+| KSC2 Dev | Development and WER comparison |
+| KSC2 Test | Final eval only, once |
+| SpeechOcean762, L2-ARCTIC | Learner-English experiments |
+| `classroom/` or `demo/` | Small two-speaker sessions for **end-to-end** tests, not ASR training |
+
+Large-scale classroom annotation is dropped. A few self-recorded two-speaker sessions are still required to test the app.
+
 ```bash
 ssh shk
 cd ~/kbtu
 python3 scripts/status.py
 ```
 
-Scripts that did the pull live in `scripts/`. Do not run them again unless a folder is missing.
+Download scripts live in `scripts/`. Run them only if a folder is missing.
 
 ## Docs
 
-- [PLAN.md](PLAN.md) — 13 weeks
+- [PLAN.md](PLAN.md) — MVP architecture and remaining weeks
 - [DATASETS.md](DATASETS.md) — sources, splits, citations
 - `slides/` — class decks
 

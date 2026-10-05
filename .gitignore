@@ -6,6 +6,8 @@ __pycache__/
 *.wav
 *.flac
 *.mp3
+*.m4a
+*.ogg
 *.tar
 *.tar.gz
 *.zip

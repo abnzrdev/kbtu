@@ -1,29 +1,136 @@
-# 13-week plan
+# Plan
 
 KBTU = Kazakh–British Translation Utility.
-Classroom NLP: transcribe speech, keep only the words that stop a learner.
 
-We are in **week 02**. Data lives on `shk`, not on a laptop.
+A two-speaker English-learning conversation (in person or Google Meet) goes in. The prototype says **who is struggling** and **what the bottleneck was**: a long pause, a filler, or a switch into Kazakh.
 
-| Week | Title | What we do |
-|------|--------|------------|
-| 01 | Scope the use-case | Bottlenecks: pause, Kazakh switch, said badly. |
-| 02 | Pull public datasets | KSC2 + learner-English sets onto `/home/abe/datasets`. |
-| 03 | Record classroom speech | Our gold set. Label pauses and kk↔en switches. |
-| 04 | Speech-to-text | Whisper for English. Adapt Kazakh on KSC2 train. |
-| 05 | Pause and hesitation | Word times + fillers (`uh`, `эм`). |
-| 06 | Code-switch detect | Token language ID, English → Kazakh mid-sentence. |
-| 07 | Extract bottleneck words | Lemmas the speaker could not produce. |
-| 08 | Rank what to practice | Error rate × rarity. Short list only. |
-| 09 | Generate kk–en drills | OPUS / Tatoeba / KazParC for the practice items. |
-| 10 | Class prototype | Audio in → ranked list out. |
-| 11 | Pilot one session | One real class recording. |
-| 12 | Evaluate and refine | WER on KSC2 test, code-switch F1, pause precision. |
-| 13 | Final demo and report | Cite KSC2. Show the practice list. |
+We are around **week 06**. Public datasets are already on `shk`. Do not redownload them.
 
-## Rules we already decided
+Large-scale classroom annotation is dropped. A **small** self-recorded two-speaker set (`classroom/` or `demo/`) is still required to test the actual application. It is not used to train ASR.
 
-- Train on KSC2 **train**. Tune on **valid**. Score once on **test**.
-- KSC2 has Kazakh–Russian mixing. Our labels are Kazakh–English. Do not pretend they are the same.
-- Pauses, switches, and unknown words are labeled on **our** classroom audio, not on KSC2.
-- Whisper covers ordinary English. KSC2 exists because Whisper is weak on Kazakh.
+## MVP architecture
+
+```
+audio
+  → speaker diarization (exactly two speakers)
+  → ASR with word timestamps (faster-whisper)
+  → pause / filler detection
+  → English ↔ Kazakh code-switch detection
+  → bottleneck extraction
+  → results grouped by speaker
+```
+
+Immediate MVP detects only:
+
+1. speaker
+2. long pause
+3. filler
+4. English ↔ Kazakh switch
+
+Do **not** attempt full pronunciation-error detection yet.
+
+## Calendar
+
+| Week | Title | Status |
+|------|--------|--------|
+| 01 | Scope: pause, Kazakh switch, said badly | Done |
+| 02 | Pull public datasets onto `/home/abe/datasets` | **Done. Do not redownload.** |
+| 03 | Large-scale classroom labels | **Dropped.** Keep a few two-speaker demo sessions instead. |
+| 04 | ASR + WER on public splits | In progress / next code |
+| 05 | Pause and filler from word times | Next |
+| 06 | Diarization + code-switch + speaker-grouped output | **Current target** |
+| 07 | Bottleneck words per speaker (pause / filler / switch neighbors) | After MVP events work |
+| 08 | Rank a short practice list | Later |
+| 09 | kk–en drills (OPUS / Tatoeba / KazParC) | Later |
+| 10 | End-to-end prototype on demo audio | Later |
+| 11 | Two-person / Meet dry run | Later |
+| 12 | Final numbers: KSC2 **Test** once; qualitative demo | Later |
+| 13 | Report and demo | Later |
+
+## Components
+
+### Speaker diarization
+
+First MVP assumes **exactly two speakers**.
+
+Model: [`pyannote/speaker-diarization-community-1`](https://huggingface.co/pyannote/speaker-diarization-community-1).
+
+Output: time ranges labeled Speaker A / Speaker B. Later stages run **per speaker**, not on the mixed file as a whole.
+
+### ASR (faster-whisper)
+
+Use **faster-whisper**, not vanilla Whisper, because the MVP needs:
+
+- word timestamps
+- VAD
+- GPU inference on `shk`
+- multilingual transcription (English and Kazakh in one conversation)
+
+Kazakh quality: start from a multilingual Whisper checkpoint via faster-whisper. If Dev WER is weak, adapt on KSC2 **Train**, compare on **Dev**, score **Test** only once.
+
+English learner experiments: SpeechOcean762 and L2-ARCTIC. These stay **separate** from the two-speaker demo; they do not replace diarization.
+
+### Pause and filler
+
+From word timestamps (and VAD gaps):
+
+- **Long pause:** silence between words above a threshold (start around 300 ms; tune on demo audio).
+- **Filler:** small lexicon (`uh`, `um`, `эм`, `ээ`, `мм`, …).
+
+No extra large-scale labels. Spot-check demo sessions by ear.
+
+### Code-switch (English ↔ Kazakh)
+
+Tag tokens as English or Kazakh. A switch is a language change in that speaker’s turn.
+
+KSC2 contains Kazakh–**Russian** mixing. Do not treat that as Kazakh–English. LID sanity-check: KSC2 Dev should tag as Kazakh; SpeechOcean762 as English. Real kk↔en switches are judged on **demo** conversations.
+
+### Bottleneck extraction (after the four events)
+
+A bottleneck word is a lemma next to a pause, filler, or switch for that speaker. Ranking and drills come after the MVP events are reliable.
+
+## Data roles
+
+| Data | Role |
+|------|------|
+| KSC2 **Train** | Kazakh ASR training / adaptation only |
+| KSC2 **Dev** | Development, model comparison, WER |
+| KSC2 **Test** | Final evaluation **once** |
+| SpeechOcean762 | Learner-English experiments |
+| L2-ARCTIC | Learner-English experiments (unpack when needed) |
+| `classroom/` or `demo/` | Two-person conversations (including Meet recordings). **End-to-end test only.** Not large-scale ASR training |
+
+KSC2 is already paired (`id.flac` + `id.txt`). Build manifests; do not rebuild the corpus.
+
+## Eval vs application
+
+- **ASR accuracy:** WER against gold text on KSC2 Dev (and Test once). Optional WER on learner-English sets.
+- **Application:** run the full pipeline on a two-speaker demo file and inspect speaker-grouped events. There is no large annotated classroom gold set for pause/switch F1.
+
+## Conceptual MVP output
+
+```
+Speaker A:
+- transcript
+- pause events
+- filler events
+- Kazakh switches
+- bottleneck words
+
+Speaker B:
+- transcript
+- pause events
+- filler events
+- Kazakh switches
+- bottleneck words
+```
+
+## Rules
+
+- Do not redownload public datasets.
+- Train on KSC2 Train. Tune and compare on Dev. Touch Test once.
+- Two speakers in the first MVP. Diarize before ASR.
+- faster-whisper for timestamps, VAD, GPU, multilingual decode.
+- Demo sessions test the product. Public corpora train and score ASR.
+- No pronunciation scoring in this MVP.
+- Say in the report that KSC2 mixing is kk–ru, while the app looks for kk–en.

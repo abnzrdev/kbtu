@@ -18,7 +18,8 @@ CHECKS = [
     ("speechocean762/data", "learner English scores"),
     ("l2-arctic", "L2-ARCTIC speaker zips"),
     ("issai-english/ISSAI_CV_330.tar.gz", "ISSAI English archive"),
-    ("classroom", "our recordings (week 03)"),
+    ("demo", "two-speaker demo sessions (end-to-end only)"),
+    ("classroom", "two-speaker sessions if stored here instead of demo/"),
 ]
 
 
