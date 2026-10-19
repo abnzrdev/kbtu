@@ -46,8 +46,27 @@ def main() -> None:
             raise AssertionError("No token must produce an explicit access error")
     annotation = SimpleNamespace(itertracks=lambda **kwargs: [(SimpleNamespace(start=0, end=1), 0, "S0")])
     with patch("src.diarization.get_diarizer", return_value=lambda audio, **kwargs:
-               SimpleNamespace(exclusive_speaker_diarization=annotation)):
+               SimpleNamespace(exclusive_speaker_diarization=annotation)), \
+         patch("torch.cuda.empty_cache") as empty_cache:
         assert diarize(np.zeros(16000, dtype=np.float32))[0]["speaker"] == "Speaker A"
+        empty_cache.assert_called_once()
+    with patch("src.diarization.get_diarizer", side_effect=RuntimeError("out of memory")), \
+         patch("torch.cuda.empty_cache") as empty_cache:
+        try:
+            diarize(np.zeros(16000, dtype=np.float32))
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("Diarization failures must propagate")
+        empty_cache.assert_called_once()
+    fake_pipeline = SimpleNamespace(to=lambda device: None)
+    with patch("huggingface_hub.get_token", return_value="test-token"), \
+         patch("torch.cuda.is_available", return_value=True), \
+         patch("pyannote.audio.Pipeline.from_pretrained", return_value=fake_pipeline):
+        loaded = get_diarizer()
+        assert loaded.segmentation_batch_size == 4
+        assert loaded.embedding_batch_size == 4
+    get_diarizer.cache_clear()
     calls = []
 
     def fake_transcribe(audio, **options):

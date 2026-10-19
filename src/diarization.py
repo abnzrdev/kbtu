@@ -26,6 +26,8 @@ def get_diarizer() -> Any:
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA is unavailable for diarization; CPU fallback is disabled.")
     pipeline = Pipeline.from_pretrained(MODEL, token=token)
+    pipeline.segmentation_batch_size = 4
+    pipeline.embedding_batch_size = 4
     pipeline.to(torch.device("cuda"))
     return pipeline
 
@@ -49,8 +51,11 @@ def diarize(samples: Any) -> list[dict]:
     """Diarize decoded mono 16 kHz samples; names identify voices, not people."""
     import torch
 
-    output = get_diarizer()({"waveform": torch.from_numpy(samples.copy()).unsqueeze(0),
-                             "sample_rate": 16000}, num_speakers=2)
+    try:
+        output = get_diarizer()({"waveform": torch.from_numpy(samples.copy()).unsqueeze(0),
+                                 "sample_rate": 16000}, num_speakers=2)
+    finally:
+        torch.cuda.empty_cache()
     annotation = output.exclusive_speaker_diarization
     return merge_turns([{"speaker": speaker, "start": turn.start, "end": turn.end}
                         for turn, _, speaker in annotation.itertracks(yield_label=True)])

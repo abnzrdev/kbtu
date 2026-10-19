@@ -76,6 +76,8 @@ Open **http://127.0.0.1:7860**. Without the alias, replace `shk` with
 - Kazakh fine-tuned: always use KSC2 weights; English/mixed accuracy is unverified.
 - Diarization uses exactly two speakers and exclusive turns for alignment.
   Overlapping speakers are approximated, not independently transcribed.
+  Segmentation and embedding batches are capped at 4. Unused PyTorch GPU cache
+  is released after diarization so faster-whisper can load on the same GPU.
 - Word timestamps are shifted back to the original recording. A speaker change
   ends pause analysis, so the other speaker's speech is not counted as silence.
 - Text language ID uses Lingua with English, Kazakh **and Russian**, so Cyrillic
