@@ -1,4 +1,11 @@
 huggingface_hub>=0.25
 faster-whisper>=1.1.0,<2
+av>=11,<19
 jiwer>=3.0,<5
-gradio>=5.0,<7
+gradio>=5.49,<6
+pyannote.audio>=4.0,<4.1
+torch==2.8.0
+torchaudio==2.8.0
+torchcodec>=0.7,<0.8
+transformers>=4.48,<5
+lingua-language-detector>=2,<3

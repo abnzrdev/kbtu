@@ -1,11 +1,16 @@
 """Reusable CUDA faster-whisper transcription with original audio timestamps."""
 
+from __future__ import annotations
+
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    import numpy as np
 
 
-@lru_cache(maxsize=1)
+@lru_cache(maxsize=2)
 def get_model(model_name: str = "turbo") -> Any:
     """Load once on CUDA; failed loads remain retryable and never use CPU."""
     import ctranslate2
@@ -18,21 +23,31 @@ def get_model(model_name: str = "turbo") -> Any:
 
 
 def transcribe(
-    audio_path: str | Path,
+    audio_path: str | Path | np.ndarray,
     *,
     language: str | None = None,
     vad_filter: bool = True,
     model_name: str = "turbo",
+    condition_on_previous_text: bool = True,
+    hallucination_silence_threshold: float | None = None,
 ) -> dict[str, Any]:
-    """Return transcript, segments and words; evaluation chooses VAD separately."""
-    path = Path(audio_path)
-    if not path.is_file():
-        raise ValueError("Audio file is missing. Upload or record it again.")
+    """Return timed transcription; callers choose VAD and hallucination settings."""
+    if isinstance(audio_path, (str, Path)):
+        path = Path(audio_path)
+        if not path.is_file():
+            raise ValueError("Audio file is missing. Upload or record it again.")
+        audio = str(path)
+    else:
+        if audio_path.ndim != 1 or not audio_path.size:
+            raise ValueError("Audio samples must be nonempty mono audio at 16 kHz.")
+        audio = audio_path
     if language not in (None, "en", "kk"):
         raise ValueError("Language must be auto, en or kk.")
     segments, info = get_model(model_name).transcribe(
-        str(path), language=language, word_timestamps=True, vad_filter=vad_filter,
+        audio, language=language, word_timestamps=True, vad_filter=vad_filter,
         beam_size=5,
+        condition_on_previous_text=condition_on_previous_text,
+        hallucination_silence_threshold=hallucination_silence_threshold,
     )
     segment_data = []
     words = []
@@ -45,6 +60,10 @@ def transcribe(
         words.extend(segment_words)
         segment_data.append({"id": segment.id, "start": segment.start,
                              "end": segment.end, "text": segment.text,
+                             "avg_logprob": getattr(segment, "avg_logprob", None),
+                             "no_speech_prob": getattr(segment, "no_speech_prob", None),
+                             "compression_ratio": getattr(segment, "compression_ratio", None),
+                             "temperature": getattr(segment, "temperature", None),
                              "words": segment_words})
     return {
         "language": info.language,

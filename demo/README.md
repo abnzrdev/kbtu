@@ -1,4 +1,92 @@
-# FIRST KBTU WEB TRIAL
+# KBTU conversation web prototype
+
+The current app runs diarization first, transcribes uninterrupted speaker turns,
+and shows speaker transcripts, original word timestamps, pause/filler candidates,
+conservative English ↔ Kazakh switch candidates and neighboring word evidence.
+The interface and audio processing stay on `127.0.0.1:7860`, accessed via SSH.
+
+## Current setup
+
+Python 3.12 is used on the server. Reuse `.venv`:
+
+```bash
+cd ~/kbtu
+source .venv/bin/activate
+python3 -m pip install -r requirements.txt
+python3 scripts/prepare_models.py
+```
+
+The preparation script downloads only model weights (not datasets), pins
+`shyngys879/kazakh-whisper-large-v3-turbo` to revision
+`dafae810c95496f66184605824be5a0a971d3c09`, and converts it to float16
+CTranslate2 under ignored `models/`. Source and revision are recorded there.
+This is an existing Kazakh fine-tune on KSC2 and other Kazakh corpora, not
+training performed by this project. Preparation translates newer tokenizer
+metadata into the Transformers 4 format in a temporary directory; original
+downloaded weights and tokenizer vocabulary are preserved.
+Its published WER is not a measured result for our application.
+See the [model card](https://huggingface.co/shyngys879/kazakh-whisper-large-v3-turbo).
+
+For two-speaker mode, first accept the terms at
+[pyannote community-1](https://huggingface.co/pyannote/speaker-diarization-community-1),
+then authenticate **on the server** with a Hugging Face read token:
+
+```bash
+.venv/bin/hf auth login
+```
+
+Do not put tokens in Git or chat. Model access must be granted to that account.
+Without access, the app gives an explicit error; Single speaker (ASR only)
+remains usable. No substitute speaker labels are invented on access failure.
+
+```bash
+python3 scripts/check_trial.py
+python3 scripts/check_pipeline.py
+CUDA_VISIBLE_DEVICES=1 python3 app.py
+```
+
+Select an available GPU using `nvidia-smi`; GPU 1 was less occupied during setup.
+This installs Python CUDA runtime dependencies for PyTorch within the virtual
+environment; it does not modify the server's NVIDIA driver or system CUDA.
+If torchcodec warns about missing FFmpeg, audio is still decoded using PyAV and
+passed directly to pyannote as a waveform. No torchcodec file decoding is used.
+
+On Windows, keep a separate terminal open:
+
+```powershell
+ssh -L 7860:127.0.0.1:7860 shk
+```
+
+Open **http://127.0.0.1:7860**. Without the alias, replace `shk` with
+`abe@192.168.124.26` on the university network.
+
+## Model choices and limitations
+
+- Automatic: detect the language of each uninterrupted turn with stock Turbo;
+  use the Kazakh model for Kazakh turns, Turbo otherwise. Short turns can be
+  misclassified. Force English/Kazakh for controlled comparisons.
+- Whisper Turbo: the original multilingual baseline.
+- Kazakh fine-tuned: always use KSC2 weights; English/mixed accuracy is unverified.
+- Diarization uses exactly two speakers and exclusive turns for alignment.
+  Overlapping speakers are approximated, not independently transcribed.
+- Word timestamps are shifted back to the original recording. A speaker change
+  ends pause analysis, so the other speaker's speech is not counted as silence.
+- Text language ID uses Lingua with English, Kazakh **and Russian**, so Cyrillic
+  does not automatically mean Kazakh. Only adjacent en/kk tokens with sufficient
+  scores produce switch candidates. Unknown/short tokens break the chain.
+  These scores are not calibrated probabilities; ASR translation or missing
+  words can hide switches. Human validation on mixed conversation is required.
+- Fillers are unchanged: only tokens actually emitted by Whisper are detected.
+  Bottleneck words are surface-form evidence, not lemmas or ranked exercises.
+- Trial 1.1 anti-hallucination settings and segment diagnostics remain enabled.
+  No phrase deletion or blacklist is applied. KSC2 evaluation remains separate.
+
+For a manual end-to-end test, record two people taking turns in English and
+Kazakh, with a deliberate pause inside one turn. Check Speaker A/B, timestamps,
+candidate events and the Raw Analysis JSON. Speaker letters identify voices,
+not real identities. Do not use KSC2 Test or run a large evaluation for this check.
+
+## Original Trial 1 instructions (historical)
 
 One uploaded or recorded clip → CUDA faster-whisper Turbo → transcript and
 word timestamps → pause/filler candidates. Speaker diarization and English ↔

@@ -60,7 +60,7 @@ Download scripts live in `scripts/`. Run them only if a folder is missing.
 
 ## Docs
 
-- [First interactive web trial](demo/README.md) — Gradio on `shk` localhost, accessed through SSH; ASR, word timestamps and pause/filler candidates only. The final two-speaker architecture above remains the target.
+- [Conversation web prototype](demo/README.md) — localhost Gradio through SSH; two-speaker diarization, Turbo/Kazakh-adapted ASR, timestamps and speaker-grouped event candidates. Pyannote requires accepted Hugging Face access; mixed-language quality still needs manual validation.
 
 - [PLAN.md](PLAN.md) — MVP architecture and remaining weeks
 - [DATASETS.md](DATASETS.md) — sources, splits, citations

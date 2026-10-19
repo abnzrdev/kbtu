@@ -4,7 +4,15 @@ KBTU = Kazakh–British Translation Utility.
 
 A two-speaker English-learning conversation (in person or Google Meet) goes in. The prototype says **who is struggling** and **what the bottleneck was**: a long pause, a filler, or a switch into Kazakh.
 
-We are around **week 06**. Public datasets are already on `shk`. Do not redownload them.
+Public datasets are already on `shk`. Do not redownload them. The calendar below
+is the original schedule, not a record of completed evaluations.
+
+Current implementation: the conversation web prototype now connects two-speaker
+pyannote diarization to per-turn ASR, conservative text language-switch candidates,
+and speaker-grouped event/word evidence. It can select a downloaded KSC2-adapted
+Turbo checkpoint. Real diarization requires accepted model access and a server-side
+HF token; speaker and mixed-language quality must be checked on demo conversations.
+No ranking, drills, training or final Test evaluation is implemented by this update.
 
 Large-scale classroom annotation is dropped. A **small** self-recorded two-speaker set (`classroom/` or `demo/`) is still required to test the actual application. It is not used to train ASR.
 

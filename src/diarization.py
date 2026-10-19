@@ -1,0 +1,56 @@
+"""Local two-speaker pyannote diarization using exclusive speaker turns."""
+
+import os
+from functools import lru_cache
+from typing import Any
+
+MODEL = "pyannote/speaker-diarization-community-1"
+os.environ.setdefault("PYANNOTE_METRICS_ENABLED", "0")
+
+
+@lru_cache(maxsize=1)
+def get_diarizer() -> Any:
+    """Load the agreed gated model on CUDA, with actionable access errors."""
+    from huggingface_hub import get_token
+
+    token = get_token()
+    if not token:
+        raise RuntimeError(
+            f"Diarization needs Hugging Face access: accept https://huggingface.co/{MODEL}, "
+            "then run `.venv/bin/hf auth login` on the server or set HF_TOKEN and restart. "
+            "Single speaker mode works without this token."
+        )
+    import torch
+    from pyannote.audio import Pipeline
+
+    if not torch.cuda.is_available():
+        raise RuntimeError("CUDA is unavailable for diarization; CPU fallback is disabled.")
+    pipeline = Pipeline.from_pretrained(MODEL, token=token)
+    pipeline.to(torch.device("cuda"))
+    return pipeline
+
+
+def merge_turns(turns: list[dict]) -> list[dict]:
+    """Merge uninterrupted same-speaker regions, preserving intervening silence."""
+    merged = []
+    labels = {}
+    for turn in sorted(turns, key=lambda item: item["start"]):
+        if turn["end"] <= turn["start"]:
+            continue
+        label = labels.setdefault(turn["speaker"], f"Speaker {chr(65 + len(labels))}")
+        if merged and merged[-1]["speaker"] == label:
+            merged[-1]["end"] = max(merged[-1]["end"], turn["end"])
+        else:
+            merged.append({"speaker": label, "start": float(turn["start"]), "end": float(turn["end"])})
+    return merged
+
+
+def diarize(samples: Any) -> list[dict]:
+    """Diarize decoded mono 16 kHz samples; names identify voices, not people."""
+    import torch
+
+    output = get_diarizer()({"waveform": torch.from_numpy(samples.copy()).unsqueeze(0),
+                             "sample_rate": 16000}, num_speakers=2)
+    annotation = output.exclusive_speaker_diarization
+    return merge_turns([{"speaker": speaker, "start": turn.start, "end": turn.end}
+                        for turn, _, speaker in annotation.itertracks(yield_label=True)])

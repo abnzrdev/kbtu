@@ -31,6 +31,8 @@ def main() -> None:
         audio = Path(directory) / "clip.wav"
         audio.touch()
         segment = SimpleNamespace(id=0, start=0.0, end=2.8, text=" because Umm... predict",
+                                  avg_logprob=-0.3, no_speech_prob=0.02,
+                                  compression_ratio=1.2, temperature=0.0,
                                   words=[SimpleNamespace(**word) for word in words])
         calls = []
 
@@ -39,12 +41,22 @@ def main() -> None:
             return iter([segment]), SimpleNamespace(language="en", language_probability=0.94, duration=3.0)
 
         with patch("src.asr.get_model", return_value=SimpleNamespace(transcribe=fake_transcribe)):
-            result = transcribe(audio, language="en", vad_filter=True)
+            result = transcribe(audio, language="en", vad_filter=True,
+                                condition_on_previous_text=False, hallucination_silence_threshold=1.0)
             assert result["words"] == words
             assert result["segments"][0]["words"] == words
             assert calls[0]["word_timestamps"] and calls[0]["vad_filter"]
+            assert calls[0]["beam_size"] == 5
+            assert calls[0]["condition_on_previous_text"] is False
+            assert calls[0]["hallucination_silence_threshold"] == 1.0
+            for field in ("avg_logprob", "no_speech_prob", "compression_ratio", "temperature"):
+                assert result["segments"][0][field] == getattr(segment, field)
             transcribe(audio, language="kk", vad_filter=False)
             assert not calls[1]["vad_filter"]
+            assert calls[1]["condition_on_previous_text"] is True
+            assert calls[1]["hallucination_silence_threshold"] is None
+            del segment.temperature
+            assert transcribe(audio)["segments"][0]["temperature"] is None
             json.dumps(result)
     get_model.cache_clear()
     fake_backend = SimpleNamespace(get_cuda_device_count=lambda: 0)
