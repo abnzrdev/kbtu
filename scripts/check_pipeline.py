@@ -88,7 +88,12 @@ def main() -> None:
     import app
 
     assert app.os.environ["MPLBACKEND"].lower() == "agg"
-    app.build_demo()
+    demo = app.build_demo()
+    components = [component["props"] for component in demo.get_config_file()["components"]]
+    assert any(item.get("label") == "Advanced settings" and item["open"] is False for item in components)
+    assert any(item.get("label") == "Language" and item["value"] == "Auto" for item in components)
+    assert any(item.get("label") == "What to test" for item in components)
+    assert any(item.get("label") == "Setup & recovery" for item in components)
     with patch("app.analyze_conversation", return_value=result):
         outputs = list(app.analyze_audio("clip.wav", "English", 700, "Whisper Turbo", "Two speakers"))
         assert len(outputs[-1]) == 10

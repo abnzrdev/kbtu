@@ -1,5 +1,12 @@
 # KBTU conversation web prototype
 
+- [What to test](TESTING.md) — six short manual checks and expected behavior.
+- [Setup and recovery](RECOVERY.md) — reopen the app or restore it on another GPU server.
+
+Both guides are also available as tabs in the web app. The main screen keeps
+advanced model controls collapsed; transcripts, review events and diagnostics
+have separate tabs.
+
 The current app runs diarization first, transcribes uninterrupted speaker turns,
 and shows speaker transcripts, original word timestamps, pause/filler candidates,
 conservative English ↔ Kazakh switch candidates and neighboring word evidence.
