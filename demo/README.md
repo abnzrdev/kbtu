@@ -1,11 +1,16 @@
 # KBTU conversation web prototype
 
+The app now provides a **Record → Review → Practise** classroom workflow.
+Students can be named after listening; review moments have playable excerpts,
+human decisions and editable speaking prompts. Missed moments can be added
+manually, and a ZIP export contains class and individual student feedback.
+See [the classroom guide](CLASSROOM.md) for the complete activity.
+
 - [What to test](TESTING.md) — six short manual checks and expected behavior.
 - [Setup and recovery](RECOVERY.md) — reopen the app or restore it on another GPU server.
 
-Both guides are also available as tabs in the web app. The main screen keeps
-advanced model controls collapsed; transcripts, review events and diagnostics
-have separate tabs.
+The test and recovery guides are available under **Details & guides** in the
+web app. Advanced model controls stay collapsed on the Record screen.
 
 The current app runs diarization first, transcribes uninterrupted speaker turns,
 and shows speaker transcripts, original word timestamps, pause/filler candidates,

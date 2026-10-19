@@ -14,6 +14,12 @@ Turbo checkpoint. Real diarization requires accepted model access and a server-s
 HF token; speaker and mixed-language quality must be checked on demo conversations.
 No ranking, drills, training or final Test evaluation is implemented by this update.
 
+The classroom layer now supports a teacher-provided speaking task, human speaker
+naming, playable candidate/manual moments, explicit review decisions, editable
+practice phrases and downloadable class/student reports. It does not generate
+translations, score students or rank mistakes. Repeated speaking is a guided
+activity; recordings are not automatically compared. See `demo/CLASSROOM.md`.
+
 Large-scale classroom annotation is dropped. A **small** self-recorded two-speaker set (`classroom/` or `demo/`) is still required to test the actual application. It is not used to train ASR.
 
 ## MVP architecture

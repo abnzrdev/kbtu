@@ -47,6 +47,7 @@ python3.12 -m venv .venv
 .venv/bin/python scripts/prepare_models.py
 .venv/bin/python scripts/check_trial.py
 .venv/bin/python scripts/check_pipeline.py
+.venv/bin/python scripts/check_classroom.py
 CUDA_VISIBLE_DEVICES=0 .venv/bin/python app.py
 ```
 

@@ -1,8 +1,9 @@
 # What should I test?
 
-Start with short recordings. Use **Analyze a recording**, add audio, choose the
+For classroom review and report checks, follow [CLASSROOM.md](CLASSROOM.md).
+Start with short recordings. Use **1 · Record**, add audio, choose the
 number of speakers, and press **Analyze Audio**. Review the transcript first,
-then **Moments to review**. Timing and model information live under **Details**.
+then **2 · Review**. Timing and model information live under **Details & guides**.
 
 ## 1. English speech and a deliberate pause
 
@@ -16,7 +17,7 @@ Check:
 
 - The transcript broadly matches your recording.
 - A pause candidate appears near the deliberate gap.
-- Word timestamps in **Details** match playback approximately.
+- Word timestamps in **Details & guides** match playback approximately.
 - A filler appears only if Whisper actually transcribes “umm”. Missing fillers
   are a known limitation, not proof that your recording failed.
 
@@ -31,7 +32,7 @@ Record:
 Analyze the same file twice: choose **Whisper Turbo**, then **Kazakh fine-tuned
 Turbo** under Advanced settings. Save/copy each transcript before the next run.
 Compare missing, wrong and invented words. Check the selected model under
-**Details → Speaker turns and model selection**. One recording is not a WER benchmark.
+**Details & guides → Speaker turns and model selection**. One recording is not a WER benchmark.
 
 ## 3. Two people taking turns
 

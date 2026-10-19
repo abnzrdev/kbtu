@@ -60,6 +60,8 @@ Download scripts live in `scripts/`. Run them only if a folder is missing.
 
 ## Docs
 
+- [English-class activity](demo/CLASSROOM.md) — pair recording, named speakers, playable human review, editable practice phrases and downloadable student reports.
+
 - [Manual test checklist](demo/TESTING.md) — English, Kazakh, two speakers, pauses and switch candidates.
 - [Server recovery](demo/RECOVERY.md) — launch commands and what Git does / does not preserve.
 
