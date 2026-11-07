@@ -58,6 +58,35 @@ python3 scripts/status.py
 
 Download scripts live in `scripts/`. Run them only if a folder is missing.
 
+## Datasets on another machine
+
+The essential backup excludes the large research datasets. Their source pages are:
+
+| Local folder | Dataset source |
+| --- | --- |
+| `issai-ksc2` | [ISSAI Kazakh Speech Corpus 2](https://huggingface.co/datasets/issai/Kazakh_Speech_Corpus_2) |
+| `issai-english` | [ISSAI Multilingual Speech Dataset](https://huggingface.co/datasets/issai/Multilingual_Speech_Dataset) — `ISSAI_CV_330.tar.gz` |
+| `speechocean762` | [SpeechOcean762](https://huggingface.co/datasets/mispeech/speechocean762) |
+| `l2-arctic` | [L2-ARCTIC v5.0 mirror](https://huggingface.co/datasets/chikingsley/l2-arctic-release-v5.0) |
+
+You can copy the existing datasets later, or use `scripts/download.py ksc2`
+and `scripts/download.py extra` on the replacement machine if the datasets
+are missing. The download helpers write to `~/datasets`; do not run them
+again on `shk`, where the datasets already exist. Keep the folder layout
+shown above and the KSC2 `extracted/ISSAI_KSC2/{Train,Dev,Test}` subfolders.
+
+To use copied datasets in another location:
+
+```bash
+export KBTU_DATA="/path/to/datasets"
+python3 scripts/status.py
+```
+
+The app can analyze uploaded audio without these research corpora.
+Follow [the recovery guide](demo/RECOVERY.md) for dependencies, model weights,
+Hugging Face access, and GPU setup. Source availability can change; the links
+are references for later recovery, not a backup of the data itself.
+
 ## Docs
 
 - [English-class activity](demo/CLASSROOM.md) — pair recording, named speakers, playable human review, editable practice phrases and downloadable student reports.
