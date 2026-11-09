@@ -14,6 +14,10 @@ from src.pipeline import analyze_conversation
 LANGUAGES = {"Auto": None, "English": "en", "Kazakh": "kk"}
 MODELS = {"Automatic — Turbo + Kazakh fine-tune": "auto", "Whisper Turbo": "turbo",
           "Kazakh fine-tuned Turbo": "kazakh"}
+if os.environ.get("KBTU_ASR_MODEL", "turbo") != "turbo":
+    MODELS = {f"Baseline — {os.environ['KBTU_ASR_MODEL']}": "turbo",
+              "Automatic — baseline + Kazakh fine-tune": "auto",
+              "Kazakh fine-tuned Turbo": "kazakh"}
 LOGGER = logging.getLogger(__name__)
 
 

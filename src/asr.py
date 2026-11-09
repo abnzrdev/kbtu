@@ -6,20 +6,24 @@ from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from src.runtime import baseline_model, compute_type, inference_device
+
 if TYPE_CHECKING:
     import numpy as np
 
 
 @lru_cache(maxsize=2)
 def get_model(model_name: str = "turbo") -> Any:
-    """Load once on CUDA; failed loads remain retryable and never use CPU."""
+    """Load on the explicitly selected device; default remains CUDA."""
     import ctranslate2
 
-    if ctranslate2.get_cuda_device_count() < 1:
+    device = inference_device()
+    if device == "cuda" and ctranslate2.get_cuda_device_count() < 1:
         raise RuntimeError("CUDA is unavailable. Check nvidia-smi and the active environment.")
     from faster_whisper import WhisperModel
 
-    return WhisperModel(model_name, device="cuda", compute_type="float16")
+    selected = baseline_model() if model_name == "turbo" else model_name
+    return WhisperModel(selected, device=device, compute_type=compute_type())
 
 
 def transcribe(

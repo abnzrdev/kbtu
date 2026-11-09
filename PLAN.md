@@ -45,6 +45,20 @@ Do **not** attempt full pronunciation-error detection yet.
 
 ## Calendar
 
+### Repository progress review · 9 November 2026
+
+The original weekly labels below are historical scheduling targets. The code
+already implements ASR, pause/filler candidates, two-speaker diarization,
+language-switch candidates and neighboring surface-word evidence (Weeks 4–7).
+The classroom interface also supports human review, editable practice phrases
+and report exports. These implementation milestones do not establish accuracy.
+
+The next work is a documented paired-recording dry run, saved error examples,
+and KSC2 Dev WER results with recorded settings. Lemmatization, automatic
+ranking and translated drills remain unimplemented. Keep final Test evaluation
+for the final stage. See [today's class notes](slides/2026-11-09_class_update.md)
+and [teammate setup](start_here.md).
+
 ### First interactive trial
 
 Before the full pipeline, test one uploaded/recorded clip through Gradio →

@@ -10,6 +10,7 @@ from src.asr import get_model, transcribe
 from src.diarization import MODEL as DIARIZATION_MODEL, diarize
 from src.events import detect_events
 from src.language import detect_switches, tag_words
+from src.runtime import baseline_model, compute_type, inference_device
 
 KAZAKH_MODEL = str(Path(__file__).resolve().parents[1] / "models/kazakh-whisper-large-v3-turbo-ct2")
 
@@ -87,7 +88,8 @@ def analyze_conversation(
             "speakers": speakers, "segments": segments, "words": words, "events": events,
             "bottleneck_words": bottlenecks, "processing_seconds": perf_counter() - started,
             "settings": {"model_mode": model_mode, "kazakh_model": KAZAKH_MODEL,
-                         "device": "cuda", "compute_type": "float16", "language": language,
+                         "device": inference_device(), "compute_type": compute_type(),
+                         "baseline_model": baseline_model(), "language": language,
                          "diarization": DIARIZATION_MODEL if diarization_enabled else None,
                          "num_speakers": 2 if diarization_enabled else 1,
                          "word_timestamps": True, "vad_filter": True, "beam_size": 5,

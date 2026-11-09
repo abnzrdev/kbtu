@@ -4,31 +4,34 @@ import os
 from functools import lru_cache
 from typing import Any
 
+from src.runtime import inference_device
+
 MODEL = "pyannote/speaker-diarization-community-1"
 os.environ.setdefault("PYANNOTE_METRICS_ENABLED", "0")
 
 
 @lru_cache(maxsize=1)
 def get_diarizer() -> Any:
-    """Load the agreed gated model on CUDA, with actionable access errors."""
+    """Load the agreed gated model on the explicitly selected device."""
     from huggingface_hub import get_token
 
     token = get_token()
     if not token:
         raise RuntimeError(
             f"Diarization needs Hugging Face access: accept https://huggingface.co/{MODEL}, "
-            "then run `.venv/bin/hf auth login` on the server or set HF_TOKEN and restart. "
+            "then run `hf auth login` in your environment or set HF_TOKEN and restart. "
             "Single speaker mode works without this token."
         )
     import torch
     from pyannote.audio import Pipeline
 
-    if not torch.cuda.is_available():
+    device = inference_device()
+    if device == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA is unavailable for diarization; CPU fallback is disabled.")
     pipeline = Pipeline.from_pretrained(MODEL, token=token)
     pipeline.segmentation_batch_size = 4
     pipeline.embedding_batch_size = 4
-    pipeline.to(torch.device("cuda"))
+    pipeline.to(torch.device(device))
     return pipeline
 
 
@@ -55,7 +58,8 @@ def diarize(samples: Any) -> list[dict]:
         output = get_diarizer()({"waveform": torch.from_numpy(samples.copy()).unsqueeze(0),
                                  "sample_rate": 16000}, num_speakers=2)
     finally:
-        torch.cuda.empty_cache()
+        if inference_device() == "cuda" and torch.cuda.is_available():
+            torch.cuda.empty_cache()
     annotation = output.exclusive_speaker_diarization
     return merge_turns([{"speaker": speaker, "start": turn.start, "end": turn.end}
                         for turn, _, speaker in annotation.itertracks(yield_label=True)])

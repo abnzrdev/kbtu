@@ -89,6 +89,9 @@ are references for later recovery, not a backup of the data itself.
 
 ## Docs
 
+- [Start after cloning](start_here.md) — local Mac setup and first shared test.
+- [Presentation script](slides/2026-11-09_class_update.md) — slide content and demo checklist.
+
 - [English-class activity](demo/CLASSROOM.md) — pair recording, named speakers, playable human review, editable practice phrases and downloadable student reports.
 
 - [Manual test checklist](demo/TESTING.md) — English, Kazakh, two speakers, pauses and switch candidates.
