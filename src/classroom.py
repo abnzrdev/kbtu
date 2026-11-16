@@ -70,10 +70,10 @@ def create_session(analysis: dict, audio_path: str, task: str) -> dict:
     return session
 
 
-def rename_speakers(session: dict, name_a: str, name_b: str) -> dict:
+def rename_speakers(session: dict, *names: str) -> dict:
     """Rename display labels without reassigning anyone's speech or evidence."""
     updated = deepcopy(session)
-    for speaker, name in zip(("Speaker A", "Speaker B"), (name_a, name_b)):
+    for speaker, name in zip((f"Speaker {chr(65 + i)}" for i in range(10)), names):
         if speaker in updated["names"]:
             name = _text(name, "Student name", 60, required=True)
             if "\n" in name or "\r" in name:

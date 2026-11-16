@@ -1,4 +1,4 @@
-"""KBTU local classroom app. Run on the GPU server: python3 app.py."""
+"""KBTU local classroom app. On Windows run start_local.ps1."""
 
 import logging
 import os
@@ -27,7 +27,7 @@ def error_message(error: Exception) -> str:
         return str(error)
     if any(token in detail for token in ("gated", "403", "401", "access to model")):
         return ("Diarization access denied. Accept the community-1 model terms on Hugging Face, "
-                "run `.venv/bin/hf auth login` with a read token, then retry.")
+                "run `hf auth login` in the local environment with a read token, then retry.")
     if "out of memory" in detail or "out_of_memory" in detail:
         return "GPU out of memory. Check nvidia-smi for other jobs; retry on an available GPU."
     if any(token in detail for token in ("cuda", "cudnn", "cublas")):
@@ -46,7 +46,9 @@ def analyze_audio(audio_path, language_mode, pause_ms, model_choice, speaker_mod
     try:
         result = analyze_conversation(
             audio_path, language=LANGUAGES[language_mode], model_mode=MODELS[model_choice],
-            pause_threshold=pause_ms / 1000, diarization_enabled=speaker_mode == "Two speakers",
+            pause_threshold=pause_ms / 1000, diarization_enabled=speaker_mode != "Single speaker (ASR only)",
+            num_speakers=(2 if speaker_mode == "Two speakers" else
+                          int(speaker_mode.split()[0]) if speaker_mode.split()[0].isdigit() else None),
             progress=lambda message: progress(None, desc=message),
         )
         speakers = result["speakers"]

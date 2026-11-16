@@ -57,7 +57,7 @@ def build_classroom_demo(analyzer, languages, models) -> gr.Blocks:
         session_state = gr.State(None)
         gr.HTML('<header class="kbtu-hero"><p class="kbtu-eyebrow">SPEAK · LISTEN · PRACTISE</p>'
                 '<h1>KBTU classroom</h1><p>Kazakh–British Translation Utility</p>'
-                '<p>Turn a pair conversation into feedback you can act on.</p></header>')
+                '<p>Up to 10 voices. Long pauses. Language switches. All on your PC.</p></header>')
         summary = gr.Markdown("Choose a speaking task, record together, then review and practise selected moments.")
         with gr.Tabs(selected="record") as workflow:
             with gr.Tab("1 · Record", id="record"):
@@ -65,13 +65,16 @@ def build_classroom_demo(analyzer, languages, models) -> gr.Blocks:
                     with gr.Column(scale=2, min_width=300, variant="panel"):
                         task = gr.Textbox(value="Discuss how artificial intelligence can help students.",
                                           label="Today's speaking task", lines=2)
-                        audio = gr.Audio(sources=["upload", "microphone"], type="filepath", label="Pair conversation")
-                        speaker_mode = gr.Radio(["Two speakers", "Single speaker (ASR only)"], value="Two speakers",
-                                                label="Who is speaking?")
+                        audio = gr.Audio(sources=["upload", "microphone"], type="filepath", label="Group conversation")
+                        speaker_mode = gr.Dropdown(
+                            ["Auto (up to 10 speakers)", "Single speaker (ASR only)", "Two speakers"] +
+                            [f"{count} speakers" for count in range(3, 11)],
+                            value="Auto (up to 10 speakers)", label="Participants",
+                            info="Choose the known count for better separation, or let the model estimate it.")
                         language = gr.Radio(list(languages), value="Auto", label="Language",
                                             info="Use Auto for English / Kazakh conversations.")
                         with gr.Accordion("Advanced settings", open=False):
-                            model = gr.Dropdown(list(models), value=next(iter(models)), label="ASR model")
+                            model = gr.Dropdown(list(models), value=next((key for key, value in models.items() if value == "turbo"), next(iter(models))), label="ASR model")
                             pause = gr.Slider(250, 2500, value=700, step=50, label="Pause threshold (ms)")
                         analyze = gr.Button("Analyze Audio", variant="primary", elem_id="analyze-button")
                         status = gr.Textbox(value="Ready. Add a recording to begin.", label="Status", interactive=False)
@@ -82,7 +85,18 @@ def build_classroom_demo(analyzer, languages, models) -> gr.Blocks:
                                     "3. Listen to the results and name the voices.\n"
                                     "4. Keep useful practice moments and repeat the task.\n\n"
                                     "**This is feedback, not a grade.** A pause or a Kazakh word alone does not prove difficulty.\n\n"
-                                    "Models run on the GPU server. First use can take longer while they load.")
+                                    "Audio is processed locally. Initial model downloads need internet; cached models stay on this PC. "
+                                    "CPU analysis can take longer than the recording. Start with a short clip.")
+                        with gr.Accordion("First-time speaker model setup", open=False):
+                            gr.Markdown(
+                                "1. Sign in and accept the conditions at "
+                                "[pyannote community-1](https://huggingface.co/pyannote/speaker-diarization-community-1).\n"
+                                "2. Create or copy a **read** token at "
+                                "[Hugging Face tokens](https://huggingface.co/settings/tokens).\n"
+                                "3. In PowerShell, inside this project, run:\n\n"
+                                "```powershell\n.\\.venv\\Scripts\\hf.exe auth login\n```\n\n"
+                                "Paste the token into the terminal prompt, then retry analysis. "
+                                "Single-speaker mode works without this setup.")
             with gr.Tab("2 · Review", id="review"):
                 gr.Markdown("### Match the voices, then review the moments\nListen first. Speaker letters identify voices, not people.")
                 recording = gr.Audio(label="Listen to the complete recording", type="filepath", interactive=False)
@@ -90,6 +104,12 @@ def build_classroom_demo(analyzer, languages, models) -> gr.Blocks:
                     name_a = gr.Textbox(value="Student 1", label="Speaker A is…", max_lines=1)
                     name_b = gr.Textbox(value="Student 2", label="Speaker B is…", max_lines=1)
                     apply_names = gr.Button("Apply names")
+                extra_names = {}
+                with gr.Accordion("More participants (C–J)", open=False):
+                    for index in range(2, 10):
+                        speaker = f"Speaker {chr(65 + index)}"
+                        extra_names[speaker] = gr.Textbox(value=f"Student {index + 1}", label=f"{speaker} is…",
+                                                         max_lines=1, visible=False)
                 with gr.Accordion("Read the transcripts", open=False):
                     with gr.Tabs():
                         with gr.Tab("Everyone"):
@@ -98,6 +118,10 @@ def build_classroom_demo(analyzer, languages, models) -> gr.Blocks:
                             speaker_a = gr.Textbox(label="Student 1 · Speaker A", lines=8, interactive=False)
                         with gr.Tab("Speaker B"):
                             speaker_b = gr.Textbox(label="Student 2 · Speaker B", lines=8, interactive=False)
+                        extra_transcripts = {}
+                        for speaker in extra_names:
+                            with gr.Tab(speaker):
+                                extra_transcripts[speaker] = gr.Textbox(label=speaker, lines=8, interactive=False)
                 review_summary = gr.Markdown("Analyze a recording to start reviewing.")
                 with gr.Row():
                     with gr.Column(scale=2, min_width=300, variant="panel"):
@@ -172,6 +196,7 @@ def build_classroom_demo(analyzer, languages, models) -> gr.Blocks:
         review_outputs = [session_state, moment_table, selector, practice, review_summary, recording,
                           manual_speaker, manual_panel, clip, evidence, excerpt, decision, english, note,
                           name_a, name_b, report_file, feedback, speaker_a, speaker_b, practice_task]
+        review_outputs += list(extra_names.values()) + list(extra_transcripts.values())
 
         def refresh(session, selected=None):
             if not session:
@@ -181,7 +206,9 @@ def build_classroom_demo(analyzer, languages, models) -> gr.Blocks:
                         clip: None, evidence: "", excerpt: "", decision: "Needs review", english: "", note: "",
                         name_a: "Student 1", name_b: "Student 2", report_file: None, feedback: "",
                         speaker_a: gr.update(value="", label="Student 1 · Speaker A"),
-                        speaker_b: gr.update(value="", label="Student 2 · Speaker B")}
+                        speaker_b: gr.update(value="", label="Student 2 · Speaker B"),
+                        **{component: gr.update(value="", visible=False) for component in extra_names.values()},
+                        **{component: "" for component in extra_transcripts.values()}}
             moments = session["moments"]
             selected = selected if any(moment["id"] == selected for moment in moments) else (moments[0]["id"] if moments else None)
             current = get_moment(session, selected) if selected else None
@@ -210,6 +237,11 @@ def build_classroom_demo(analyzer, languages, models) -> gr.Blocks:
             for speaker, component in (("Speaker A", speaker_a), ("Speaker B", speaker_b)):
                 values[component] = gr.update(value=session["analysis"]["speakers"].get(speaker, {}).get("transcript", "No transcript."),
                                                label=f'{session["names"].get(speaker, speaker)} · {speaker}')
+            for speaker, component in extra_names.items():
+                values[component] = gr.update(value=session["names"].get(speaker, ""), visible=speaker in session["names"])
+                values[extra_transcripts[speaker]] = gr.update(
+                    value=session["analysis"]["speakers"].get(speaker, {}).get("transcript", "No speech assigned."),
+                    label=f'{session["names"].get(speaker, speaker)} · {speaker}')
             return values
 
         def run_analysis(audio_path, language_mode, pause_ms, model_choice, mode, speaking_task, progress=gr.Progress()):
@@ -231,9 +263,10 @@ def build_classroom_demo(analyzer, languages, models) -> gr.Blocks:
         def select_review(session, selected, rows):
             return refresh(checked(update_practice, active_session(session), rows), selected)
 
-        def apply_labels(session, first, second, rows, selected):
+        def apply_labels(session, *inputs):
+            *names, rows, selected = inputs
             session = checked(update_practice, active_session(session), rows)
-            return refresh(checked(rename_speakers, session, first, second), selected)
+            return refresh(checked(rename_speakers, session, *names), selected)
 
         def save_decision(session, selected, choice, phrase, teacher_note, rows):
             values = refresh(checked(review_moment, active_session(session), selected, choice, phrase, teacher_note, rows), selected)
@@ -275,7 +308,7 @@ def build_classroom_demo(analyzer, languages, models) -> gr.Blocks:
                     outputs=list(dict.fromkeys(review_outputs + [raw, summary, words, events, turns, bottlenecks, transcript, practice_status])),
                     queue=False, api_name=False)
         selector.input(select_review, [session_state, selector, practice], review_outputs, concurrency_id="classroom")
-        apply_names.click(apply_labels, [session_state, name_a, name_b, practice, selector], review_outputs,
+        apply_names.click(apply_labels, [session_state, name_a, name_b, *extra_names.values(), practice, selector], review_outputs,
                           concurrency_id="classroom")
         save_review.click(save_decision, [session_state, selector, decision, english, note, practice], review_outputs,
                           concurrency_id="classroom")
@@ -291,7 +324,7 @@ def build_classroom_demo(analyzer, languages, models) -> gr.Blocks:
         for component in (decision, english, note):
             component.input(lambda: (None, "Unsaved review changes. Press Save review to apply them."),
                             outputs=[report_file, feedback], queue=False, api_name=False)
-        for component in (name_a, name_b):
+        for component in (name_a, name_b, *extra_names.values()):
             component.input(lambda: (None, "Press Apply names to use the edited student names."),
                             outputs=[report_file, feedback], queue=False, api_name=False)
     return demo

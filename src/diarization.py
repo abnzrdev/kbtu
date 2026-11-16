@@ -1,4 +1,4 @@
-"""Local two-speaker pyannote diarization using exclusive speaker turns."""
+"""Local pyannote diarization for up to ten voices using exclusive turns."""
 
 import os
 from functools import lru_cache
@@ -50,13 +50,16 @@ def merge_turns(turns: list[dict]) -> list[dict]:
     return merged
 
 
-def diarize(samples: Any) -> list[dict]:
+def diarize(samples: Any, num_speakers: int | None = None) -> list[dict]:
     """Diarize decoded mono 16 kHz samples; names identify voices, not people."""
+    if num_speakers is not None and (type(num_speakers) is not int or not 1 <= num_speakers <= 10):
+        raise ValueError("Participant count must be an integer from 1 to 10.")
     import torch
 
+    options = {"num_speakers": num_speakers} if num_speakers is not None else {"min_speakers": 1, "max_speakers": 10}
     try:
         output = get_diarizer()({"waveform": torch.from_numpy(samples.copy()).unsqueeze(0),
-                                 "sample_rate": 16000}, num_speakers=2)
+                                 "sample_rate": 16000}, **options)
     finally:
         if inference_device() == "cuda" and torch.cuda.is_available():
             torch.cuda.empty_cache()

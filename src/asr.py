@@ -49,7 +49,7 @@ def transcribe(
         raise ValueError("Language must be auto, en or kk.")
     segments, info = get_model(model_name).transcribe(
         audio, language=language, word_timestamps=True, vad_filter=vad_filter,
-        beam_size=5,
+        beam_size=1 if inference_device() == "cpu" else 5,
         condition_on_previous_text=condition_on_previous_text,
         hallucination_silence_threshold=hallucination_silence_threshold,
     )

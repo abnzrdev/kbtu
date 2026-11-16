@@ -36,6 +36,7 @@ def detect_switches(words: list[dict]) -> list[dict]:
     for previous, word in zip(words, words[1:]):
         if {previous.get("language"), word.get("language")} == {"en", "kk"}:
             events.append({"type": "language_switch", "start": word["start"], "end": word["end"],
+                           "turn": word.get("turn"),
                            "from_language": previous["language"], "to_language": word["language"],
                            "previous_word": previous["word"].strip(), "next_word": word["word"].strip()})
     return events

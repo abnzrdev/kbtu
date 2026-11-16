@@ -19,10 +19,13 @@ def analyze_conversation(
     audio_path: str | Path, *, language: str | None = None,
     model_mode: str = "auto", pause_threshold: float = 0.7,
     diarization_enabled: bool = True, progress: Callable[[str], None] | None = None,
+    num_speakers: int | None = None,
 ) -> dict:
     """Analyze without counting another speaker's speech as a learner pause."""
     if language not in (None, "en", "kk") or model_mode not in ("auto", "turbo", "kazakh"):
         raise ValueError("Invalid language or ASR model selection.")
+    if num_speakers is not None and (type(num_speakers) is not int or not 1 <= num_speakers <= 10):
+        raise ValueError("Participant count must be an integer from 1 to 10.")
     path = Path(audio_path)
     if not path.is_file():
         raise ValueError("Audio file is missing. Upload or record it again.")
@@ -33,8 +36,8 @@ def analyze_conversation(
     if not samples.size:
         raise ValueError("Audio contains no samples.")
     duration = len(samples) / 16000
-    report("Loading diarization model and finding two speakers..." if diarization_enabled else "Single speaker mode...")
-    turns = diarize(samples) if diarization_enabled else [{"speaker": "Speaker A", "start": 0.0, "end": duration}]
+    report("Finding up to 10 speakers..." if diarization_enabled else "Single speaker mode...")
+    turns = diarize(samples, num_speakers=num_speakers) if diarization_enabled else [{"speaker": "Speaker A", "start": 0.0, "end": duration}]
     speakers = {}
     words, segments, events = [], [], []
     for index, turn in enumerate(turns):
@@ -66,7 +69,7 @@ def analyze_conversation(
             segments.append({**segment, "id": len(segments), "start": segment["start"] + offset,
                              "end": segment["end"] + offset, "speaker": turn["speaker"],
                              "turn": index, "model": model, "words": shifted_words})
-        turn_events = detect_events(turn_words, pause_threshold) + detect_switches(turn_words)
+        turn_events = detect_events(turn_words, pause_threshold)
         for event in turn_events:
             event.update(speaker=turn["speaker"], turn=index)
         group = speakers.setdefault(turn["speaker"], {"transcript": "", "words": [], "events": [], "turns": []})
@@ -78,6 +81,11 @@ def analyze_conversation(
                                "language_mode": "detected" if language is None else "forced"})
         words.extend(turn_words)
         events.extend(turn_events)
+    for speaker, group in speakers.items():
+        switches = [{**event, "speaker": speaker} for event in detect_switches(group["words"])]
+        group["events"].extend(switches)
+        group["events"].sort(key=lambda event: event["start"] if event["start"] is not None else float("inf"))
+        events.extend(switches)
     events.sort(key=lambda event: event["start"] if event["start"] is not None else float("inf"))
     bottlenecks = []
     for event in events:
@@ -91,8 +99,10 @@ def analyze_conversation(
                          "device": inference_device(), "compute_type": compute_type(),
                          "baseline_model": baseline_model(), "language": language,
                          "diarization": DIARIZATION_MODEL if diarization_enabled else None,
-                         "num_speakers": 2 if diarization_enabled else 1,
-                         "word_timestamps": True, "vad_filter": True, "beam_size": 5,
+                         "num_speakers": len(speakers), "requested_speakers": num_speakers,
+                         "max_speakers": 10 if diarization_enabled else 1,
+                         "word_timestamps": True, "vad_filter": True,
+                         "beam_size": 1 if inference_device() == "cpu" else 5,
                          "condition_on_previous_text": False, "hallucination_silence_threshold": 1.0,
                          "pause_threshold_seconds": pause_threshold,
                          "language_detector": "lingua en/kk/ru; confidence >=0.8; adjacent token candidates"}}

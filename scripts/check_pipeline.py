@@ -47,10 +47,14 @@ def main() -> None:
     annotation = SimpleNamespace(itertracks=lambda **kwargs: [(SimpleNamespace(start=0, end=1), 0, "S0")])
     with patch("src.diarization.get_diarizer", return_value=lambda audio, **kwargs:
                SimpleNamespace(exclusive_speaker_diarization=annotation)), \
+         patch("src.diarization.inference_device", return_value="cuda"), \
+         patch("torch.cuda.is_available", return_value=True), \
          patch("torch.cuda.empty_cache") as empty_cache:
         assert diarize(np.zeros(16000, dtype=np.float32))[0]["speaker"] == "Speaker A"
         empty_cache.assert_called_once()
     with patch("src.diarization.get_diarizer", side_effect=RuntimeError("out of memory")), \
+         patch("src.diarization.inference_device", return_value="cuda"), \
+         patch("torch.cuda.is_available", return_value=True), \
          patch("torch.cuda.empty_cache") as empty_cache:
         try:
             diarize(np.zeros(16000, dtype=np.float32))

@@ -1,5 +1,13 @@
 # Open the app again
 
+For this Windows PC, run `powershell -ExecutionPolicy Bypass -File .\start_local.ps1`
+from the project folder and open http://127.0.0.1:7860. No SSH tunnel is needed.
+The launcher selects CPU int8 and multilingual Whisper small. Authenticate once
+with `.venv/Scripts/hf.exe auth login` and accept the pyannote community-1 model
+conditions before using multiple speakers. See the root README for local setup.
+
+The following instructions describe the previous GPU server setup.
+
 On the GPU server:
 
 ```bash

@@ -58,6 +58,9 @@ def main() -> None:
             del segment.temperature
             assert transcribe(audio)["segments"][0]["temperature"] is None
             json.dumps(result)
+            with patch.dict("os.environ", {"KBTU_DEVICE": "cpu"}):
+                transcribe(audio)
+                assert calls[-1]["beam_size"] == 1
     get_model.cache_clear()
     fake_backend = SimpleNamespace(get_cuda_device_count=lambda: 0)
     with patch.dict(sys.modules, {"ctranslate2": fake_backend}):
@@ -87,7 +90,7 @@ def main() -> None:
         (root / "sample.txt").write_text("Сәлем, Әлем!", encoding="utf-8")
         output = Path(directory) / "manifest.jsonl"
         assert make_manifest(root, output) == 1
-        assert json.loads(output.read_text())["text"] == "Сәлем, Әлем!"
+        assert json.loads(output.read_text(encoding="utf-8"))["text"] == "Сәлем, Әлем!"
         try:
             make_manifest(Path(directory) / "Test", output)
         except ValueError:

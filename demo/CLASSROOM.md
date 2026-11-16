@@ -1,6 +1,6 @@
 # KBTU English-class activity
 
-Use this for a **pair-speaking activity**, not a whole-class recording or a grade.
+Use this for a **group-speaking activity with up to 10 participants**. This is not a grade.
 The models suggest observations; the teacher and students decide what is useful.
 
 ## 1 · Record
@@ -9,8 +9,10 @@ Edit **Today's speaking task**, for example:
 
 > Discuss whether artificial intelligence helps students learn. Give one example and respond to your partner.
 
-Two students take turns for 2–3 minutes. Keep **Two speakers**, **Auto** language
-and the default automatic model unless doing a controlled comparison. Upload a
+Students take turns for 2–3 minutes. Choose the known participant count or
+**Auto (up to 10 speakers)**, **Auto** language and the default baseline model.
+The Windows launcher runs multilingual Whisper small on CPU with int8 weights.
+Upload a
 recording or use the microphone, then press **Analyze Audio**. Inputs are locked
 while analysis runs so a new file cannot be mixed into the current session.
 
@@ -19,7 +21,8 @@ while analysis runs so a new file cannot be mixed into the current session.
 The app opens Review when analysis completes:
 
 1. Listen to the recording and check the transcript.
-2. Enter the students' names for Speaker A/B and press **Apply names**.
+2. Enter the students' names for Speaker A–J and press **Apply names**.
+   Expand **More participants (C–J)** for additional names.
    Naming is a human decision, not automatic identification.
 3. Select a moment. Its audio excerpt includes about 1.5 seconds of surrounding
    context, and its transcript excerpt stays with the same speaker.
@@ -65,10 +68,10 @@ Save the first report, then analyze the next recording as a new session.
 Press **Prepare class & student reports**, then download the ZIP. It contains:
 
 - `class-report.md`: the task, transcripts, review decisions and practice phrases.
-- `student-a.md` / `student-b.md`: individual feedback for the speakers present.
+- `student-a.md` through `student-j.md`: individual feedback for the speakers present.
 - `session.json`: original analysis plus names, manual moments and human reviews.
 
-Audio and its private server path are excluded. Unicode names and transcripts
+Audio and its private local path are excluded. Unicode names and transcripts
 are preserved. The ZIP uses fixed filenames, not user-supplied names.
 
 Session state is isolated per browser session and held in memory. There is no
@@ -80,11 +83,12 @@ must be uploaded again for playback. No credentials or reports are committed.
 ## Before a class demonstration
 
 - Run `python3 scripts/check_classroom.py` for GPU-free review/report checks.
-- Analyze a short pair recording and assign the two student names.
+- Analyze a short group recording and assign the detected student names.
 - Add one manual moment even if automatic candidates are absent.
 - Confirm it, edit the practice phrase, and download/open the ZIP.
 - Mark it Ordinary pause and verify it disappears from practice.
 - Start another recording and verify old reviews and report links clear.
 
 Use [TESTING.md](TESTING.md) for ASR and speaker tests, and
-[RECOVERY.md](RECOVERY.md) for server startup and SSH tunneling.
+[../README.md](../README.md) for local Windows startup. The older
+[RECOVERY.md](RECOVERY.md) covers the previous server and SSH setup.

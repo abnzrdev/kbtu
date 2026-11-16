@@ -1,5 +1,38 @@
 # KBTU
 
+## Local Windows demo (up to 10 participants)
+
+Run `powershell -ExecutionPolicy Bypass -File .\start_local.ps1`, then open
+http://127.0.0.1:7860. The launcher uses CPU int8 with multilingual Whisper
+`small` and greedy decoding for this 16 GB AMD PC. Set `KBTU_ASR_MODEL=base`
+before starting if you prefer speed over accuracy. No GPU server is required.
+
+Upload or record a group conversation. Choose automatic counting (1–10 voices)
+or the known participant count, then analyze. Review each speaker's transcript,
+long-pause candidates and English/Kazakh switch candidates, assign names A–J,
+listen to evidence, and export class and individual reports. Names are manual;
+voice labels are specific to each recording. Language switches are also checked
+across a speaker's turns; another person's speech is never counted as their pause.
+
+Before the first multi-speaker analysis, accept the conditions for
+[pyannote community-1](https://huggingface.co/pyannote/speaker-diarization-community-1)
+and run `.venv/Scripts/hf.exe auth login`. Never paste a token into the app or
+commit one. Initial weight downloads need internet; inference runs on this PC.
+Single-speaker mode does not require pyannote access. CPU speed and ten-person
+accuracy still require measurement on real recordings; overlapping voices,
+short turns and the smaller ASR model can reduce accuracy.
+
+Local validation on the Ryzen 5 5600H: a 7.16-second synthetic English clip
+transcribed correctly, produced one speaker and a 2.65-second pause candidate.
+Initial direct analysis took 23.56 seconds including model loading; repeat
+analysis through the live app took 3.79 seconds. All four offline checks pass.
+This is a smoke test, not an accuracy benchmark for ten real participants.
+
+Offline checks: `.venv/Scripts/python.exe scripts/check_participants.py`,
+`scripts/check_pipeline.py`, `scripts/check_classroom.py`, and `scripts/check_trial.py`
+(run each with the same interpreter). The older project notes below describe
+the previous two-person GPU setup.
+
 **Kazakh–British Translation Utility.** Group NLP project.
 
 Learners do not fail on every word. In a two-person English-learning conversation, the person who is stuck leaves a **long pause**, a **filler**, or a **switch into Kazakh**. The MVP transcribes the session, splits speakers, and lists those bottlenecks **per speaker**.
