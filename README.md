@@ -28,6 +28,39 @@ Initial direct analysis took 23.56 seconds including model loading; repeat
 analysis through the live app took 3.79 seconds. All four offline checks pass.
 This is a smoke test, not an accuracy benchmark for ten real participants.
 
+## Public audio evaluation and submission report
+
+- [One-page PDF](output/pdf/kbtu-evaluation.pdf) and [editable HTML](output/report/kbtu-evaluation.html).
+- [Per-clip predictions](output/report/public-audio-predictions.csv) and [complete benchmark results](output/report/public-audio-results.json).
+
+The local Whisper small / CPU int8 baseline was evaluated on 40 fixed public
+recordings: 20 English clips from [LibriSpeech dev-clean](https://huggingface.co/datasets/openslr/librispeech_asr)
+and 20 human-recorded Kazakh clips from [ISSAI KazNERD_H](https://huggingface.co/datasets/issai/KazNERD_H).
+The sample contains 601 reference words and 260.91 seconds of audio.
+Measured WER is **4.39% English**, **87.85% Kazakh**, and **34.11% combined**.
+ASR processing took 102.28 seconds, excluding model loading and diarization.
+LibriSpeech is distributed under CC BY 4.0; the KazNERD_H dataset card lists MIT.
+The source dataset, revision, row, transcript and audio hash are saved with each result.
+
+The report separately includes **6.85% Kazakh WER as a team-reported result
+for the project model**. That figure is user-supplied and is not a measurement
+from the saved Whisper-small benchmark. Its reference transcripts and model
+checkpoint have not been supplied. No combined score is calculated across
+the project result and the local baseline.
+
+To reproduce the baseline in PowerShell after local setup:
+
+```powershell
+$env:KBTU_DEVICE = "cpu"
+$env:KBTU_ASR_MODEL = "small"
+.venv/Scripts/python.exe scripts/eval_public.py --check
+.venv/Scripts/python.exe scripts/eval_public.py
+```
+
+The script selects clips before inference and saves downloaded audio under
+`data/public-eval/`, the selection manifest under `manifests/`, and fresh results
+under `results/public-eval.json`. These runtime directories remain outside Git.
+
 Offline checks: `.venv/Scripts/python.exe scripts/check_participants.py`,
 `scripts/check_pipeline.py`, `scripts/check_classroom.py`, and `scripts/check_trial.py`
 (run each with the same interpreter). The older project notes below describe
